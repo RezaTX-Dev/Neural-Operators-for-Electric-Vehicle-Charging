@@ -62,7 +62,7 @@ export default function EvCharging() {
   };
 
   return <main className="ev-page" id="ev-top">
-    <header className="ev-header"><a className="ev-brand" href={`${BASE}`} aria-label="Back to Resonant homepage"><span className="ev-brand-mark"><i/><i/><i/></span><span>CHARGE<span className="ev-brand-slash">/</span>OPERATORS<small>RESEARCH FIELD GUIDE · 2025</small></span></a><nav className="ev-nav" aria-label="EV charging research sections"><a href="#structure">Structure</a><a href="#capabilities">Capabilities</a><a href="#evidence">Evidence</a><a className="ev-nav-back" href={`${BASE}`}>Resonant home <ArrowUpRight size={14}/></a></nav></header>
+    <header className="ev-header"><a className="ev-brand" href={`${BASE}`} aria-label="Charge / Operators homepage"><span className="ev-brand-mark"><i/><i/><i/></span><span>CHARGE<span className="ev-brand-slash">/</span>OPERATORS<small>RESEARCH FIELD GUIDE · 2024</small></span></a><nav className="ev-nav" aria-label="EV charging research sections"><a href="#structure">Structure</a><a href="#capabilities">Capabilities</a><a href="#evidence">Evidence</a><a className="ev-nav-back" href={`${BASE}`}>Field guide home <ArrowUpRight size={14}/></a></nav></header>
     <div className="ev-reading-line"><span /></div>
 
     <section className="ev-hero ev-frame">
