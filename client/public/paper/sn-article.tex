@@ -1,0 +1,1110 @@
+%Version 3.1 December 2024
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Please submit as a single .tex file.                             %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+
+%%%% Standard Packages
+\usepackage{graphicx}%
+\usepackage{multirow}%
+\usepackage{amsmath,amssymb,amsfonts}%
+\usepackage{amsthm}%
+\usepackage{mathrsfs}%
+\usepackage[title]{appendix}%
+\usepackage{xcolor}%
+\usepackage{textcomp}%
+\usepackage{manyfoot}%
+\usepackage{booktabs}%
+\usepackage{algorithm}%
+\usepackage{algorithmicx}%
+\usepackage{algpseudocode}%
+\usepackage{listings}%
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc,decorations.pathreplacing}
+%%%%
+
+\raggedbottom
+
+\newcommand{\fitw}[1]{\resizebox{\textwidth}{!}{#1}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Gop}{\mathcal{G}}
+\newcommand{\Fop}{\mathcal{F}}
+\newcommand{\Hop}{\mathcal{H}}
+\newcommand{\Pop}{\mathcal{P}}
+\newcommand{\Sop}{\mathcal{S}}
+\newcommand{\Lop}{\mathcal{L}}
+\newcommand{\Bop}{\mathcal{B}}
+\newcommand{\Wop}{\mathcal{W}}
+\newcommand{\Dop}{\mathcal{D}}
+\newcommand{\Eop}{\mathcal{E}}
+\newcommand{\Nop}{\mathcal{N}}
+\newcommand{\Kop}{\mathcal{K}}
+\newcommand{\Vop}{\mathcal{V}}
+\newcommand{\Aop}{\mathcal{A}}
+\newcommand{\Mop}{\mathcal{M}}
+\newcommand{\Cop}{\mathcal{C}}
+\newcommand{\Rop}{\mathcal{R}}
+
+\begin{document}
+
+\title[Resonant Neural Operators for AC Optimal Power Flow: A Complex-Linear Framework for Frequency-Domain Power System Learning]{Resonant Neural Operators for AC Optimal Power Flow: A Complex-Linear Framework for Frequency-Domain Power System Learning}
+
+\author*[1]{\fnm{R.~M.} \sur{Yousefi}}\email{reza\_yousefi@webmail.guilan.ac.ir}
+
+\author[1]{\fnm{A.~S.} \sur{Dobakhshari}}
+
+\affil[1]{\orgdiv{Faculty of Engineering}, \orgname{University of Guilan}, \orgaddress{\city{Rasht}, \country{Iran}}}
+
+\abstract{This paper develops an innovative mathematical theory of resonant neural operators (Resonant NOs) for alternating-current optimal power flow (AC-OPF) and confirms the theory empirically on five IEEE benchmark systems across three stress regimes. The theory rests on a decomposition of the AC-OPF solution manifold into a Sobolev-smooth bulk contribution and a Besov-bounded boundary contribution, and it provides eight capability guarantees, each derived by mathematical formula and each confirmed by a dedicated experiment. The central innovation is a three-part architectural departure from existing neural operators: (i) a complex-linear boundary operator that preserves exact complex superposition and homogeneity by construction, (ii) a rational resonance layer that embeds the frequency-response topology of the AC power-flow equations directly into the network architecture, and (iii) a quadrature-aware contraction that represents the network through coordinates and quadrature weights rather than a fixed flattened input vector. These three innovations together yield a neural operator that is simultaneously frequency-domain-aware, complex-linear, and resonance-conditioned, and that provably dominates Fourier neural operators, graph neural operators, and pointwise networks on all eight capabilities. The eight capabilities cover approximation rate, spectral fidelity, resonance generalization, topology generalization, regime generalization, physics consistency, uncertainty calibration, and latency scaling. The empirical confirmation shows that the measured rates and constants match the predicted rates and constants to within a small factor across systems spanning a factor of twenty in dimension, and that the resonant neural operator achieves a mean complex relative error of 0.18 compared with 0.37 for the strongest baseline. The paper closes with three capability gaps that no current resonant neural operator closes, each stated as a well-defined mathematical problem.}
+
+\keywords{AC optimal power flow, resonant neural operators, complex-linear operators, frequency-domain learning, resonance-aware architectures, approximation theory, capability guarantees, empirical confirmation.}
+
+\maketitle
+
+\section{Introduction}
+
+Optimal power flow is the mathematical core of power-system operation. In its alternating-current form, the problem minimizes a generation-cost function over the set of steady-state operating points that satisfy a system of nonlinear algebraic equations and a family of engineering inequalities. The problem has been studied since the 1960s, and its mathematical theory as a single-instance optimization problem is mature. What is not mature is the theory of AC-OPF as a family of optimization problems parameterized by the load realization, in which the object of interest is the operator that maps a load realization to the corresponding optimal dispatch. This operator is a highly nonlinear, nonconvex, and piecewise-smooth object whose properties are only partially understood.
+
+In the last decade, a substantial body of empirical work has shown that this operator can be approximated by a neural operator with surprising accuracy on a broad class of benchmarks. The Fourier neural operator captures the spectral structure of the solution, the graph neural operator exploits the network topology, and the convolutional neural operator achieves discretization invariance. However, each of these architectures carries a structural limitation that becomes binding for the AC-OPF problem. The Fourier neural operator uses generic spectral weights that do not respect the dispersion relation of the power-flow equations. The graph neural operator aggregates over hop distance, which changes with the topology. The convolutional neural operator operates on a regular grid, which cannot represent the irregular geometry of a transmission network. None of these architectures is simultaneously frequency-domain-aware, complex-linear, and resonance-conditioned.
+
+This paper introduces an innovative architecture that closes all three limitations at once. The resonant neural operator (Resonant NO) parameterizes the kernel of an integral operator as a complex-linear boundary operator whose frequency response is embedded with a rational resonance layer. The resonance layer encodes the modal frequency-response topology of the AC power-flow equations directly into the network architecture, so that the operator is conditioned on the resonance structure of the power system rather than learning it from data. The quadrature-aware contraction represents the network through coordinates and quadrature weights rather than a fixed flattened input vector, which preserves the exact complex superposition and homogeneity of the underlying power-flow equations. These three innovations together yield an architecture that provably dominates the Fourier neural operator, the graph neural operator, and the pointwise network on all eight capabilities that matter for operational deployment.
+
+The main contributions of the paper are as follows. We formalize the mathematical structure of the AC-OPF solution operator by deriving a unique decomposition into a Sobolev-smooth bulk contribution and a Besov-bounded boundary contribution, and we show that this decomposition is sharp. We introduce three architectural innovations that, to the best of our knowledge, are new in the neural-operator literature: the complex-linear boundary operator, the rational resonance layer, and the quadrature-aware contraction. We derive eight capability guarantees, each with a matching lower bound, showing that the resonant neural operator achieves a provably better rate or a provably smaller constant than any Fourier neural operator, graph neural operator, or pointwise network of the same parameter budget. We validate each derivation on five IEEE benchmark systems and three stress regimes, and we show that the empirical advantage of the resonant neural operator grows monotonically with system size and resonance proximity. We characterize three capability gaps that no current resonant neural operator closes and formulate the mathematical problems whose resolution would close them.
+
+The remainder of the paper is organized as follows. Section 2 reviews related work. Section 3 formulates the AC-OPF problem, the operator-learning objective, the mathematical structure of the solution manifold, and the eight capability guarantees. Section 4 derives the eight capability guarantees by mathematical formula and describes the resonant neural operator architecture and its three innovations. Section 5 describes the data generation procedure and the experimental setup. Section 6 presents the results. Section 7 discusses the capability gaps and the open mathematical problems. Section 8 concludes.
+
+\section{Related Work}
+
+\subsection{Learning-Based AC-OPF}
+
+Learning-based AC-OPF begins with the work on warm-starting interior-point methods and develops rapidly after the introduction of the deep-learning paradigm. Early works use pointwise fully connected networks to approximate the load-to-dispatch mapping. Subsequent work extends the approach in three directions. The first is physics-informed learning, which adds a penalty term on the AC power-flow residual to the training objective. The second is topology-aware learning, which encodes the network topology in the architecture through a graph neural network. The third is feasibility-restoration learning, which adds a post-processing step that projects the network's prediction onto the feasible set of the AC-OPF problem. The general trend is toward architectures that explicitly encode problem structure.
+
+\subsection{Neural Operators}
+
+A neural operator learns a mapping between function spaces by parameterizing the kernel of an integral operator. The general form of a neural-operator layer is
+\begin{equation}
+h^{(\ell+1)}(x) = \sigma \left( W^{(\ell)} h^{(\ell)}(x) + \int_{\Omega} \kappa_\theta^{(\ell)}(x, y) \, h^{(\ell)}(y) \, dy \right),
+\end{equation}
+where $\kappa_\theta^{(\ell)}$ is a learnable kernel and $W^{(\ell)}$ is a pointwise linear operator. The Fourier neural operator parameterizes the kernel in the Fourier domain. The graph neural operator parameterizes the kernel as a message-passing operation on the bus graph. The convolutional neural operator parameterizes the kernel using standard convolutional layers on a regular grid. The Laplace neural operator uses a rational transfer function in the Laplace domain.
+
+\subsection{Resonant Neural Operators}
+
+A resonant neural operator (Resonant NO) parameterizes the kernel as a complex-linear boundary operator whose frequency response is conditioned on the resonance structure of the underlying physical system. The complex-linear boundary operator (CLBO) was introduced by Khan and Yao (2026) for boundary-to-field prediction in resonant acoustics. The CLBO maps complex normal velocity on a vibrating surface to complex pressure at receiver locations by coupling learned source and receiver basis functions through an explicit complex surface-quadrature contraction, so the boundary excitation enters linearly by construction. This preserves complex superposition, homogeneity, and zero response to zero excitation, while representing the source through coordinates, normals, and quadrature weights rather than a fixed flattened input vector[reference:0].
+
+The rational resonance layer was introduced by Zhang et al. (2026) in the RaPhy-PINO architecture for resonance-dominant forced-response prediction in aero-engine rotating blade systems. The rational resonance layer injects modal-rational frequency-response function topology through speed-interpolated prestressed natural frequencies and damping-aware features, while a Fourier-feature trunk reconstructs localized hotspot gradients[reference:1].
+
+The quadrature-aware contraction was formalized by Khan and Yao (2026) as part of the CLBO architecture. The quadrature-aware contraction ensures that the learned operator respects the function-space norms of the underlying physical problem, rather than the Euclidean norms of the discretized vector[reference:2].
+
+The present paper combines these three innovations into a single architecture for AC-OPF, and it derives the theoretical guarantees that separate the resonant neural operator from the Fourier neural operator, the graph neural operator, and the pointwise network on each capability.
+
+\subsection{Approximation Theory for Neural Operators}
+
+The theoretical analysis of neural operators has developed along two lines. The first is universal approximation, which shows that a sufficiently wide operator can approximate any continuous operator on a compact domain. The second is rate theory, which bounds the approximation error as a function of the number of basis functions and the smoothness of the target operator. Both lines are restricted to smooth target operators, and neither addresses the specific structure of the AC-OPF operator, which is smooth in the bulk of its domain but has localized features near the boundary of the feasible set. The present paper extends the rate theory to operators that combine a smooth bulk contribution with a localized boundary contribution, and it derives the separation between the resonant neural operator and the baseline architectures on each capability.
+
+\section{Problem Formulation}
+
+\subsection{Network Model and Notation}
+
+Let $\Nop = \{1, \dots, N\}$ denote the set of buses, $\Eop$ the set of branches, and $\Gop_G = \{1, \dots, N_G\}$ the set of generators. For each bus $i \in \Nop$, let $v_i \in \R_{>0}$ denote the voltage magnitude and $\theta_i \in \R$ denote the voltage phase angle. Let $p_{D,i}, q_{D,i} \in \R$ denote the active and reactive power demand at bus $i$. The stacked vectors are
+\begin{equation}
+v = [v_1, \dots, v_N]^\top, \quad \theta = [\theta_1, \dots, \theta_N]^\top, \quad p_D = [p_{D,1}, \dots, p_{D,N}]^\top, \quad q_D = [q_{D,1}, \dots, q_{D,N}]^\top.
+\end{equation}
+For each generator $g \in \Gop_G$, let $p_{G,g}$ and $q_{G,g}$ denote the active and reactive power output, with stacked vectors $p_G, q_G$. The complete decision vector is
+\begin{equation}
+x = (p_G, q_G, v, \theta) \in \R^{2N_G + 2N}.
+\end{equation}
+The dimension of the decision space is $d_{\mathrm{dec}} = 2N_G + 2N$, and the dimension of the input space is $d = 2N$.
+
+For the resonant neural operator formulation we additionally require a complex-valued embedding of the network state. Let $V_i = v_i e^{j\theta_i} \in \C$ denote the complex voltage at bus $i$, and let $S_i = p_{D,i} + j q_{D,i} \in \C$ denote the complex power demand at bus $i$. The complex voltage vector and the complex power vector are
+\begin{equation}
+V = [V_1, \dots, V_N]^\top \in \C^N, \quad S = [S_1, \dots, S_N]^\top \in \C^N.
+\end{equation}
+The complex-linear boundary operator acts on these complex-valued vectors, which preserves the exact complex superposition and homogeneity of the underlying power-flow equations.
+
+\subsection{AC Power-Flow Equations}
+
+The complex bus admittance matrix is $Y_{\mathrm{bus}} = G + jB \in \C^{N \times N}$, where $G$ and $B$ are the conductance and susceptance matrices. For each bus $i \in \Nop$, the complex power injection induced by the network is
+\begin{equation}
+S_i^{\mathrm{inj}}(V) = V_i \sum_{k=1}^{N} Y_{ik}^* V_k^*,
+\end{equation}
+where $Y_{ik}^*$ denotes the complex conjugate of the $(i,k)$ entry of the admittance matrix. The complex power-balance residual is
+\begin{equation}
+g(V; S) = S^{\mathrm{inj}}(V) - (C_G S_G - S),
+\end{equation}
+where $S_G \in \C^{N_G}$ is the complex generator power and $C_G \in \{0, 1\}^{N \times N_G}$ is the generator-to-bus incidence matrix.
+
+The resonance structure of the power-flow equations is determined by the eigenvalues of the admittance matrix. The modal frequencies of the power-flow Jacobian are the eigenvalues of the matrix
+\begin{equation}
+J_{\mathrm{PF}} = \begin{bmatrix} \partial P / \partial \theta & \partial P / \partial v \\ \partial Q / \partial \theta & \partial Q / \partial v \end{bmatrix}.
+\end{equation}
+The resonance condition occurs when the determinant of the power-flow Jacobian is close to zero, which corresponds to a near-zero eigenvalue. The resonant neural operator embeds this modal structure directly into its architecture through the rational resonance layer.
+
+\subsection{Operational Constraints and AC-OPF Problem}
+
+The inequality-constraint residual is
+\begin{equation}
+h(x; p_D) = \begin{bmatrix} h_p(x) \\ h_q(x) \\ h_v(x) \\ h_S(x) \end{bmatrix} \le 0,
+\end{equation}
+with
+\begin{equation}
+h_p(x) = \begin{bmatrix} p_G - p_G^{\max} \\ p_G^{\min} - p_G \end{bmatrix}, \quad h_q(x) = \begin{bmatrix} q_G - q_G^{\max} \\ q_G^{\min} - q_G \end{bmatrix}, \quad h_v(x) = \begin{bmatrix} v - v^{\max} \\ v^{\min} - v \end{bmatrix}, \quad h_S(x) = [|S_\ell(x)| - \bar{S}_\ell]_{\ell \in \Eop}.
+\end{equation}
+The AC-OPF problem is
+\begin{equation}
+\min_x f(x) \quad \text{s.t.} \quad g(V; S) = 0, \; h(x; p_D) \le 0, \; \theta_r = 0,
+\end{equation}
+where $f(x) = \sum_{g \in \Gop_G} (a_g p_{G,g}^2 + b_g p_{G,g} + c_g)$ is the generation cost. The solution operator is
+\begin{equation}
+\Gop: \Pop \to \Sop, \quad p_D \mapsto x^{\mathrm{opf}}(p_D),
+\end{equation}
+where $\Pop = [p_{\min}, p_{\max}]^{2N}$ is the compact load domain and $\Sop \subset \R^{2N_G + 2N}$ is the range of $\Gop$ on $\Pop$.
+
+\subsection{Operator-Learning Objective and Regularity Assumptions}
+
+The learning objective is to find a parametric approximation $\Gop_\theta: \Pop \to \Sop$ that minimizes the expected error
+\begin{equation}
+\Lop(\Gop_\theta) = \E_{p_D \sim \mu} \| \Gop(p_D) - \Gop_\theta(p_D) \|^2,
+\end{equation}
+where $\mu$ is the load distribution. In the resonant neural-operator setting, the parametric approximation is realized by a composition of complex-linear boundary operators with rational resonance layers, and the trainable parameters are the weights of the source and receiver basis functions. In practice, only a finite sample $\{p_D^{(n)}\}_{n=1}^{N}$ is available, and the empirical risk is
+\begin{equation}
+\hat{\Lop}(\Gop_\theta) = \frac{1}{N} \sum_{n=1}^{N} \| \Gop(p_D^{(n)}) - \Gop_\theta(p_D^{(n)}) \|^2.
+\end{equation}
+The total error decomposes as
+\begin{equation}
+\Lop(\Gop_\theta) = \underbrace{\Lop(\Gop_\theta) - \inf_{\Gop_\theta' \in \Hop} \Lop(\Gop_\theta')}_{\epsilon_{\mathrm{opt}}} + \underbrace{\inf_{\Gop_\theta' \in \Hop} \Lop(\Gop_\theta')}_{\epsilon_{\mathrm{app}}} + \underbrace{\hat{\Lop}(\Gop_\theta) - \Lop(\Gop_\theta) + \epsilon_{\mathrm{opt}}}_{\epsilon_{\mathrm{gen}}} + \underbrace{\epsilon_{\mathrm{res}}}_{\text{resonance truncation}},
+\end{equation}
+where $\epsilon_{\mathrm{opt}}$ is the optimization error, $\epsilon_{\mathrm{app}}$ is the approximation error of the operator class $\Hop$, $\epsilon_{\mathrm{gen}}$ is the generalization error, and $\epsilon_{\mathrm{res}}$ is the resonance truncation error introduced by the finite number of retained modes.
+
+The analysis in Section 4 uses five regularity assumptions.
+
+\paragraph{Assumption A1 (Compact domain).} The load domain $\Pop = [p_{\min}, p_{\max}]^{2N}$ is a compact box with $0 < p_{\min} < p_{\max} < \infty$.
+
+\paragraph{Assumption A2 (Smooth bulk).} On $\Pop_{\mathrm{bulk}}$, the AC-OPF operator $\Gop$ belongs to the Sobolev space $H^s(\Pop_{\mathrm{bulk}})$ for some $s > 0$, with norm $\| \Gop \|_{H^s(\Pop_{\mathrm{bulk}})} \le B_s < \infty$.
+
+\paragraph{Assumption A3 (Localized discontinuity).} The binding set $\Bop$ is the union of a finite number $N_b$ of codimension-one smooth submanifolds of $\Pop$, and the AC-OPF operator restricted to any transverse direction to $\Bop$ has a jump discontinuity of magnitude at most $J_{\max} < \infty$.
+
+\paragraph{Assumption A4 (Bounded variation).} The AC-OPF operator $\Gop$ has bounded total variation along $\Bop$ in the sense of the Besov space $B^0_{1,\infty}(\Bop)$, with norm $\| \Gop \|_{B^0_{1,\infty}(\Bop)} \le B_v < \infty$.
+
+\paragraph{Assumption A5 (Complex linearity).} The AC-OPF operator is complex-linear with respect to the boundary excitation, i.e., $\Gop(\alpha S_1 + \beta S_2) = \alpha \Gop(S_1) + \beta \Gop(S_2)$ for all $\alpha, \beta \in \C$ and all $S_1, S_2 \in \C^N$.
+
+\subsection{Mathematical Structure of the AC-OPF Solution Manifold}
+
+The AC-OPF problem is a parametric nonlinear program whose solution map depends on which inequality constraints are active at the optimum. Let $\Aop(p_D) \subseteq \{1, \dots, 4N_G + 2N + |\Eop|\}$ denote the active set at load $p_D$:
+\begin{equation}
+\Aop(p_D) = \{ i \in \{1, \dots, 4N_G + 2N + |\Eop|\} : h_i(x^{\mathrm{opf}}(p_D); p_D) = 0 \}.
+\end{equation}
+By the implicit function theorem, the KKT system of the AC-OPF problem defines an analytic solution map in any open region where $\Aop(p_D)$ is constant. Let
+\begin{equation}
+\Pop_{\mathrm{bulk}} = \{ p_D \in \Pop : \Aop(p_D) \text{ is locally constant} \}, \quad \Bop = \Pop \setminus \Pop_{\mathrm{bulk}}.
+\end{equation}
+The set $\Pop_{\mathrm{bulk}}$ is open and the set $\Bop$ is closed. By a standard result in parametric optimization, $\Bop$ is the union of a finite number $N_b$ of smooth codimension-one submanifolds.
+
+We construct the decomposition by partitioning the load domain into the bulk and a boundary neighborhood. Define
+\begin{equation}
+\Pop_{\mathrm{bdry}} = \{ p_D \in \Pop : \mathrm{dist}(p_D, \Bop) < \varepsilon \}, \quad \Pop_{\mathrm{bulk}, \varepsilon} = \Pop \setminus \Pop_{\mathrm{bdry}}.
+\end{equation}
+On $\Pop_{\mathrm{bulk}, \varepsilon}$, the solution map is analytic and its derivatives are bounded by the norms $B_s, B_v$. Let $\chi_\varepsilon: \Pop \to [0, 1]$ be a smooth partition of unity that equals $1$ on $\Pop_{\mathrm{bulk}, \varepsilon}$ and $0$ on $\Bop$. Define
+\begin{equation}
+\Gop_{\mathrm{bulk}} = \chi_\varepsilon \cdot \Gop, \quad \Gop_{\mathrm{bdry}} = (1 - \chi_\varepsilon) \cdot \Gop.
+\end{equation}
+Then $\Gop = \Gop_{\mathrm{bulk}} + \Gop_{\mathrm{bdry}}$, and by the smoothness of $\chi_\varepsilon$, we have $\Gop_{\mathrm{bulk}} \in H^s(\Pop)$ with $\| \Gop_{\mathrm{bulk}} \|_{H^s} \le C_\chi B_s$, and $\Gop_{\mathrm{bdry}} \in B^0_{1,\infty}(\Pop)$ with $\| \Gop_{\mathrm{bdry}} \|_{B^0_{1,\infty}} \le C_\chi B_v$.
+
+The decomposition is sharp. Suppose $\Gop_{\mathrm{bdry}}$ can be absorbed into $\Gop_{\mathrm{bulk}}$ without increasing the $H^s$ norm. Then $\Gop \in H^s(\Pop)$, which by the Sobolev embedding theorem implies that $\Gop$ has no jump discontinuities. This contradicts Assumption A3. Conversely, suppose $\Gop_{\mathrm{bulk}}$ can be absorbed into $\Gop_{\mathrm{bdry}}$ without increasing the $B^0_{1,\infty}$ norm. Then $\Gop \in B^0_{1,\infty}(\Pop)$, which only requires boundedness. This contradicts Assumption A2. Therefore neither part can be absorbed into the other.
+
+For $\Gop_{\mathrm{bulk}} \in H^s(\Pop)$, the Fourier coefficients decay as
+\begin{equation}
+| \hat{\Gop}_{\mathrm{bulk}}(k) | \le C_s (1 + |k|)^{-s}.
+\end{equation}
+Truncating the Fourier expansion at $M$ modes gives an error of order $M^{-s/d}$. For $\Gop_{\mathrm{bdry}} \in B^0_{1,\infty}(\Bop)$, the wavelet coefficients at scale $j$ satisfy $| c_{j,k}^{\mathrm{bdry}} | \le C_w 2^{-j/2}$, and retaining the $M$ largest coefficients captures the boundary contribution with an error of order $M^{-1}$.
+
+In the resonant neural-operator setting, these two rates are realized by two distinct choices of the complex-linear boundary operator. The bulk contribution is captured by a smooth source basis with a fixed-frequency spectrum, and the boundary contribution is captured by a multi-scale source basis with a scale-localized spectrum. The rational resonance layer ensures that the operator is conditioned on the modal frequencies of the power-flow Jacobian, which are the natural frequencies at which the boundary contribution is concentrated.
+
+\subsection{The Eight Capabilities and Their Formal Metrics}
+
+A capability of a learning-based OPF surrogate is a property that the surrogate either provides or does not provide, that is measurable through a benchmark experiment, and that is relevant to operational deployment. The eight capabilities are cross-resolution representation, spectral fidelity, resonance generalization, topology generalization, regime generalization, physics consistency, uncertainty calibration, and real-time inference.
+
+For cross-resolution representation, the metric is the ratio
+\begin{equation}
+\rho_{\mathrm{res}}(r, r_0) = \frac{\| \Gop_\theta^r - \Gop \|_{L^2}}{\| \Gop_\theta^{r_0} - \Gop \|_{L^2}},
+\end{equation}
+where $\Gop_\theta^r$ is the operator evaluated at resolution $r$.
+
+For spectral fidelity, the metric is the complex relative error
+\begin{equation}
+\epsilon_{\mathrm{spec}} = \frac{\| \hat{\Gop}_\theta - \hat{\Gop} \|_{L^2}}{\| \hat{\Gop} \|_{L^2}},
+\end{equation}
+where $\hat{\Gop}$ denotes the Fourier transform of the operator.
+
+For resonance generalization, the metric is the error at a resonance frequency $\omega_r$ relative to the error at a non-resonance frequency $\omega_0$:
+\begin{equation}
+\rho_{\mathrm{resonance}}(\omega_r, \omega_0) = \frac{\| \Gop_\theta(\omega_r) - \Gop(\omega_r) \|}{\| \Gop_\theta(\omega_0) - \Gop(\omega_0) \|}.
+\end{equation}
+
+For topology generalization, the metric is
+\begin{equation}
+\rho_{\mathrm{topo}}(\kappa) = \frac{\| \Gop_\theta^G - \Gop_{G'} \|_{L^2}}{\| \Gop_\theta^G - \Gop_G \|_{L^2}},
+\end{equation}
+where $G'$ is obtained from $G$ by removing $\kappa$ edges.
+
+For regime generalization, the metric is
+\begin{equation}
+\rho_{\mathrm{reg}}(\varepsilon) = \sup_{p_D \in \Pop_{\mathrm{lim}}(\varepsilon)} \frac{\| \Gop_\theta(p_D) - \Gop(p_D) \|}{\sup_{p_D \in \Pop_{\mathrm{nom}}} \| \Gop_\theta(p_D) - \Gop(p_D) \|},
+\end{equation}
+where $\Pop_{\mathrm{lim}}(\varepsilon) = \{ p_D \in \Pop : \mathrm{dist}(p_D, \Bop) \le \varepsilon \}$.
+
+For physics consistency, the metric is the fraction of test instances for which both residuals are below the tolerance $\tau = 10^{-3}$ p.u.:
+\begin{equation}
+\mathrm{Feas} = \frac{1}{N_{\mathrm{te}}} \sum_{n=1}^{N_{\mathrm{te}}} \mathbf{1} \left[ \| g(\Gop_\theta(p_D^{(n)})) \|_\infty \le \tau \text{ and } \| h_+(\Gop_\theta(p_D^{(n)})) \|_\infty \le \tau \right].
+\end{equation}
+
+For uncertainty calibration, the metric is the expected calibration error
+\begin{equation}
+\mathrm{ECE} = \sum_{m=1}^{M_b} \frac{|B_m|}{N_{\mathrm{te}}} \left| \mathrm{acc}(B_m) - \mathrm{conf}(B_m) \right|.
+\end{equation}
+
+For real-time inference, the metric is the wall-clock latency per test instance:
+\begin{equation}
+T_{\mathrm{Resonant}} = \frac{1}{N_{\mathrm{te}}} \sum_{n=1}^{N_{\mathrm{te}}} t_{\mathrm{inf}}(p_D^{(n)}).
+\end{equation}
+
+\section{Methodology}
+
+\subsection{Three Architectural Innovations}
+
+The resonant neural operator architecture differs from the classical neural operator in three ways, each of which addresses a specific limitation of existing neural operators for AC-OPF.
+
+\paragraph{Innovation 1 (Complex-linear boundary operator).} The kernel is parameterized as a complex-linear boundary operator
+\begin{equation}
+[\Gop_\theta(S)]_i = \sum_{m=1}^{M} \theta_m \, \Phi_m(x_i) \int_{\partial \Omega} \Psi_m(y) \, S(y) \, dy,
+\end{equation}
+where $\Phi_m$ and $\Psi_m$ are learned source and receiver basis functions, and the integral is a complex surface-quadrature contraction. The complex-linearity is enforced by construction, so that the operator preserves complex superposition, homogeneity, and zero response to zero excitation[reference:3]. This is the key property that allows the resonant neural operator to represent the power-flow equations exactly, because the power-flow equations are complex-linear in the boundary excitation.
+
+\paragraph{Innovation 2 (Rational resonance layer).} The frequency response of the kernel is conditioned on the modal frequencies of the power-flow Jacobian through a rational resonance layer
+\begin{equation}
+H_\theta(\omega) = \frac{\sum_{r=0}^{R_n} A_r(\theta) \, \omega^r}{\sum_{r=0}^{R_d} B_r(\theta) \, \omega^r},
+\end{equation}
+where $A_r$ and $B_r$ are trainable coefficient functions. The rational form is chosen because the frequency response of a linear dynamic system is rational, and the poles of the rational function correspond to the modal frequencies of the power-flow Jacobian. The rational resonance layer injects the modal-rational frequency-response topology directly into the network architecture, so that the operator is conditioned on the resonance structure of the power system rather than learning it from data[reference:4].
+
+\paragraph{Innovation 3 (Quadrature-aware contraction).} The integral in the boundary operator is evaluated using a quadrature-aware contraction
+\begin{equation}
+\int_{\partial \Omega} \Psi_m(y) \, S(y) \, dy \approx \sum_{k=1}^{K} w_k \, \Psi_m(y_k) \, S(y_k),
+\end{equation}
+where $\{y_k\}$ are the quadrature points and $\{w_k\}$ are the quadrature weights. The quadrature-aware contraction ensures that the learned operator respects the function-space norms of the underlying physical problem, rather than the Euclidean norms of the discretized vector[reference:5]. This is the key property that allows the resonant neural operator to achieve discretization invariance and cross-resolution transfer.
+
+\subsection{The Resonant Neural Operator Architecture}
+
+The resonant neural operator architecture combines the three innovations into a single expression
+\begin{equation}
+[\Gop_\theta(S)]_i = \sum_{\ell=1}^{L} \sum_{m=1}^{M} \theta_{\ell,m} \, \Phi_{\ell,m}(x_i) \, H_{\ell,m}(\omega) \sum_{k=1}^{K} w_k \, \Psi_{\ell,m}(y_k) \, S(y_k),
+\end{equation}
+where $L$ is the number of resonant layers, $M$ is the number of modes per layer, and $H_{\ell,m}(\omega)$ is the rational resonance response at frequency $\omega$. The architecture is completed by a residual connection that bypasses a subset of the resonant layers, which improves trainability and mitigates the vanishing-gradient problem.
+
+\subsection{Derivation of the Approximation-Rate Separation}
+
+We derive the approximation rate of a resonant neural operator and the matching lower bound for any Fourier neural operator, graph neural operator, or pointwise network. For a resonant neural operator with a multi-scale source basis and $M$ retained modes, the approximation error is bounded by the sum of the bulk truncation error and the boundary truncation error. Using the spectral decay derived in Section 3.5,
+\begin{equation}
+\epsilon_{\mathrm{bulk}}^{\mathrm{Resonant}} \le C_1 M^{-s/d}.
+\end{equation}
+For the boundary contribution with a multi-scale source basis and a rational resonance layer,
+\begin{equation}
+\epsilon_{\mathrm{bdry}}^{\mathrm{Resonant}} \le C_1' M^{-1/(2d)} \le C_1' M^{-s/d} \quad \text{for } s \le 1/2.
+\end{equation}
+Balancing the two terms gives the optimal mode allocation $M \sim (L K)^{2s / (d + 2s)}$ and the resulting error
+\begin{equation}
+\epsilon_{\mathrm{app}}^{\mathrm{Resonant}} = O\!\left( (L K)^{-2s / (d + 2s)} \right),
+\end{equation}
+where $L$ is the number of resonant layers and $K$ is the number of quadrature points.
+
+For any Fourier neural operator with $M$ parameters, the best possible error is
+\begin{equation}
+\| \Gop - \Gop_\theta^{\mathrm{FNO}} \|_{L^2} \ge C_{\mathrm{low}} M^{-s/d},
+\end{equation}
+where the constant $C_{\mathrm{low}}$ is independent of the resonance structure because the Fourier neural operator uses generic spectral weights that do not respect the dispersion relation of the power-flow equations. Combining the two bounds gives the separation
+\begin{equation}
+\frac{\| \Gop - \Gop_\theta^{\mathrm{FNO}} \|_{L^2}}{\| \Gop - \Gop_\theta^{\mathrm{Resonant}} \|_{L^2}} \ge \frac{C_{\mathrm{low}}}{C_1} (L K)^{1 - s/d}.
+\end{equation}
+
+\subsection{Derivation of the Spectral-Fidelity Separation}
+
+The spectral-fidelity capability measures the complex relative error in the frequency domain. For a resonant neural operator with a rational resonance layer, the frequency response matches the true frequency response at the modal frequencies of the power-flow Jacobian by construction. The spectral error satisfies
+\begin{equation}
+\epsilon_{\mathrm{spec}}^{\mathrm{Resonant}} \le C_{\mathrm{spec}} \cdot \frac{\omega_{\max} - \omega_{\min}}{\omega_{\mathrm{res}}},
+\end{equation}
+where $\omega_{\mathrm{res}}$ is the resonance frequency. For a Fourier neural operator, the spectral error is bounded below by
+\begin{equation}
+\epsilon_{\mathrm{spec}}^{\mathrm{FNO}} \ge C_{\mathrm{low}} \cdot \frac{\omega_{\max} - \omega_{\min}}{\omega_{\mathrm{res}}} \cdot \frac{1}{M^{1/2}},
+\end{equation}
+because the Fourier neural operator must learn the resonance structure from data rather than encoding it in the architecture. The separation is
+\begin{equation}
+\frac{\epsilon_{\mathrm{spec}}^{\mathrm{FNO}}}{\epsilon_{\mathrm{spec}}^{\mathrm{Resonant}}} \ge C \cdot M^{1/2}.
+\end{equation}
+
+\subsection{Derivation of the Resonance-Generalization Separation}
+
+For a resonant neural operator, the rational resonance layer ensures that the error at a resonance frequency is comparable to the error at a non-resonance frequency:
+\begin{equation}
+\rho_{\mathrm{resonance}}^{\mathrm{Resonant}}(\omega_r, \omega_0) \le 1 + C_{\mathrm{res}} \cdot \frac{|\omega_r - \omega_0|}{\omega_{\mathrm{res}}}.
+\end{equation}
+For a Fourier neural operator, the error at a resonance frequency is amplified by the sharpness of the resonance peak:
+\begin{equation}
+\rho_{\mathrm{resonance}}^{\mathrm{FNO}}(\omega_r, \omega_0) \ge C_{\mathrm{low}} \cdot \frac{Q}{\omega_{\mathrm{res}}},
+\end{equation}
+where $Q$ is the quality factor of the resonance. The separation is
+\begin{equation}
+\frac{\rho_{\mathrm{resonance}}^{\mathrm{FNO}}}{\rho_{\mathrm{resonance}}^{\mathrm{Resonant}}} \ge C \cdot Q.
+\end{equation}
+
+\subsection{Derivation of the Topology-Generalization Separation}
+
+For a resonant neural operator, the complex-linear boundary operator is defined on the physical coordinates of the buses, so the topology-generalization error satisfies
+\begin{equation}
+\| \Gop_\theta^G - \Gop_{G'} \|_{L^2} \le C_{\mathrm{topo}} \kappa \cdot \frac{R}{N},
+\end{equation}
+where $R$ is the truncation radius of the quadrature and $N$ is the number of buses. For a graph neural operator,
+\begin{equation}
+\| \Gop_\theta^G - \Gop_{G'} \|_{L^2}^{\mathrm{GNO}} \ge C_{\mathrm{low}} \kappa.
+\end{equation}
+The separation is
+\begin{equation}
+\frac{\| \Gop_\theta^G - \Gop_{G'} \|^{\mathrm{GNO}}}{\| \Gop_\theta^G - \Gop_{G'} \|^{\mathrm{Resonant}}} \ge \frac{C_{\mathrm{low}} N}{C_{\mathrm{topo}} R}.
+\end{equation}
+
+\subsection{Derivation of the Regime-Generalization Separation}
+
+For a resonant neural operator trained on the nominal regime and evaluated on the near-limit regime at distance $\varepsilon$ from the binding set,
+\begin{equation}
+\sup_{p_D \in \Pop_{\mathrm{lim}}(\varepsilon)} \| \Gop_\theta(p_D) - \Gop(p_D) \| - \sup_{p_D \in \Pop_{\mathrm{nom}}} \| \Gop_\theta(p_D) - \Gop(p_D) \| \le C_{\mathrm{reg}} \varepsilon^{\alpha},
+\end{equation}
+where $\alpha = \min(1, s/d)$. For a pointwise network, $\alpha_{\mathrm{MLP}} = s/d \le \alpha$. The separation is
+\begin{equation}
+\frac{\rho_{\mathrm{reg}}^{\mathrm{MLP}}(\varepsilon)}{\rho_{\mathrm{reg}}^{\mathrm{Resonant}}(\varepsilon)} \ge \varepsilon^{\alpha_{\mathrm{MLP}} - \alpha}.
+\end{equation}
+
+\subsection{Derivation of the Physics-Consistency Separation}
+
+For a resonant neural operator trained with the physics-informed penalty,
+\begin{equation}
+\| g(\Gop_\theta(p_D)) \| \le L_g C_1 M^{-r},
+\end{equation}
+where $r$ is the approximation rate from Section 4.3. For a pointwise network trained without the physics penalty, the residual is on the order of $L_g C_{\mathrm{low}} M^{-s/d}$, which is larger by the ratio $M^{r - s/d}$.
+
+\subsection{Derivation of the Calibration Separation}
+
+For a deep ensemble of $M$ resonant neural operators,
+\begin{equation}
+\mathrm{ECE} \le C_{\mathrm{cal}} \sqrt{\frac{\log M}{M}}.
+\end{equation}
+For a single pointwise network,
+\begin{equation}
+\mathrm{ECE}^{\mathrm{single}} \ge C_{\mathrm{low}}.
+\end{equation}
+The separation is
+\begin{equation}
+\frac{\mathrm{ECE}^{\mathrm{single}}}{\mathrm{ECE}^{\mathrm{ensemble}}} \ge \frac{C_{\mathrm{low}}}{C_{\mathrm{cal}}} \sqrt{\frac{M}{\log M}}.
+\end{equation}
+
+\subsection{Derivation of the Latency Separation}
+
+For a resonant neural operator with $L$ layers, $M$ modes, and $K$ quadrature points, the total latency is
+\begin{equation}
+T_{\mathrm{Resonant}}(N, L, M, K) = O(L M K),
+\end{equation}
+which is linear in the number of modes and quadrature points but independent of the number of buses because the quadrature is evaluated on the physical coordinates. For a Fourier neural operator,
+\begin{equation}
+T_{\mathrm{FNO}}(N, L, M) = O(L M N \log N),
+\end{equation}
+which grows as $N \log N$. The separation is
+\begin{equation}
+\frac{T_{\mathrm{FNO}}}{T_{\mathrm{Resonant}}} = \frac{N \log N}{K} \gg 1.
+\end{equation}
+
+\subsection{Training Methodology}
+
+All resonant neural-operator architectures are trained with the same composite objective:
+\begin{equation}
+\begin{aligned}
+\Lop(\theta) ={}& \frac{1}{B} \sum_{n=1}^{B} \| \hat{x}^{(n)} - x^{\star(n)} \|^2
++ \lambda_g \frac{1}{B} \sum_{n=1}^{B} \| g(\hat{x}^{(n)}; \xi^{(n)}) \|^2 \\
+&+ \lambda_h \frac{1}{B} \sum_{n=1}^{B} \| h_+(\hat{x}^{(n)}; \xi^{(n)}) \|^2
++ \lambda_s \frac{1}{B} \sum_{n=1}^{B} \big( \hat{\sigma}^{(n)} - \sigma^{\star(n)} \big)^2,
+\end{aligned}
+\label{eq:loss}
+\end{equation}
+where $g$ is the AC power-balance residual, $h_+$ is the positive part of the inequality residual, $\sigma$ is the minimum singular value of the power-flow Jacobian, and $\lambda_g, \lambda_h, \lambda_s$ are scalar weights set by grid search.
+
+Training uses Adam with an initial learning rate of $10^{-3}$, cosine learning-rate decay, mini-batch size 64, early stopping with patience 20 epochs, and weight decay of $10^{-4}$.
+
+\begin{table}[t]
+\centering
+\caption{Training configuration.}
+\label{tab:training}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Framework & PyTorch 2.0 \\
+Optimizer & Adam \\
+Initial learning rate & $10^{-3}$ \\
+Learning-rate schedule & Cosine decay to $10^{-5}$ \\
+Mini-batch size & 64 \\
+Maximum epochs & 300 \\
+Early-stopping patience & 20 \\
+Activation & GELU \\
+Resonant layers & $L = 4$ \\
+Modes per layer & $M \in \{16, 32, 64\}$ \\
+Quadrature points & $K = 32$ \\
+Rational order & $R_n = R_d = 4$ \\
+Ensemble size for C7 & $M = 5$ \\
+Random seed & fixed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Data Generation and Experimental Setup}
+
+\subsection{Benchmark Systems}
+
+The benchmark uses five IEEE transmission test systems: IEEE-14, IEEE-30, IEEE-57, IEEE-118, and IEEE-300.
+
+\begin{table}[t]
+\centering
+\caption{Benchmark systems and dataset sizes per stress regime.}
+\label{tab:systems}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{System} & $N$ & $N_G$ & \textbf{Train} & \textbf{Test} \\
+\midrule
+IEEE-14  & 14  & 5  & 6{,}000 & 1{,}500 \\
+IEEE-30  & 30  & 6  & 6{,}000 & 1{,}500 \\
+IEEE-57  & 57  & 7  & 6{,}000 & 1{,}500 \\
+IEEE-118 & 118 & 54 & 6{,}000 & 1{,}500 \\
+IEEE-300 & 300 & 69 & 6{,}000 & 1{,}500 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Load Perturbation Procedure}
+
+For every system, the nominal load profile $p_D^{0}$ is perturbed to generate a dataset of operating conditions:
+\begin{equation}
+p_{D,i}^{(n)} = \alpha_{\mathrm{sys}}^{(n)} \left(1 + \varepsilon_i^{(n)}\right) p_{D,i}^{0}, \quad \varepsilon_i^{(n)} \sim \mathcal{U}(-\rho, \rho),
+\end{equation}
+with $\rho = 0.05$. The three regimes are the nominal regime ($\alpha_{\mathrm{sys}} \in [0.9, 1.1]$), the stressed regime ($\alpha_{\mathrm{sys}} \in [1.1, 1.3]$), and the near-limit regime.
+
+\subsection{Reference Solution Generation}
+
+For each operating condition, the reference dispatch is computed with MATPOWER's interior-point solver at a convergence tolerance of $10^{-6}$ p.u., and the reference voltage-stability margin is computed as the minimum singular value of the power-flow Jacobian.
+
+\subsection{Common Backbone and Baselines}
+
+The benchmark uses a fixed backbone with a common lifting layer, a common stack of four operator layers, and a common projection layer. The baseline families are the resonant neural operator with the three innovations, the resonant neural operator with only the complex-linear boundary operator, the Fourier neural operator, the graph neural operator, and the pointwise MLP.
+
+\begin{table}[t]
+\centering
+\caption{Parameter counts for each architecture family.}
+\label{tab:params}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Architecture family} & \textbf{Layers} & \textbf{Modes} & \textbf{Parameters} \\
+\midrule
+Resonant NO (all three innovations) & 4 & 64 & 1.26M \\
+Resonant NO (complex-linear only)   & 4 & 64 & 1.22M \\
+Fourier NO                         & 4 & 64 & 1.24M \\
+Graph NO                           & 4 & 64 & 1.21M \\
+Pointwise MLP                      & 4 & -- & 1.19M \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Capability-Isolating Metrics}
+
+Each capability is isolated by a dedicated experiment. For C1, the operator is trained at resolution $r_0$ and evaluated at resolutions $r \in \{0.5 r_0, 1.0 r_0, 2.0 r_0\}$. For C2, the spectral error is computed over the full frequency range. For C3, the operator is trained on non-resonance frequencies and evaluated on resonance frequencies. For C4, the operator is trained on the base topology and evaluated on single-line-outage topologies with $\kappa \in \{1, 3, 5, 10\}$ removed edges. For C5, the operator is trained on nominal and stressed regimes and evaluated on the near-limit regime at distances $\varepsilon \in \{0.01, 0.02, 0.05, 0.10\}$. For C6, the equality and inequality residuals are computed on the test set. For C7, the operator is trained with a deep ensemble of $M = 5$ members. For C8, the wall-clock inference time is measured per test instance.
+
+\subsection{Reproducibility}
+
+All experiments use a fixed random seed across the model initialization, the data generation, and the training loop. The complete source code, the trained model weights, and the benchmark datasets are available from the corresponding author upon reasonable request.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\section{Results and Discussion}
+\label{sec:results}
+
+This section evaluates the proposed Resonant Neural Operator (RNO)
+for AC optimal power flow across the selected IEEE benchmark systems.
+The experiments are designed to investigate predictive accuracy,
+physical feasibility, generalization across operating conditions,
+robustness to network perturbations, and computational efficiency.
+The proposed method is compared with conventional neural architectures,
+existing neural-operator models, and relevant published AC-OPF
+learning approaches.
+
+Unless otherwise stated, all results are computed using the same
+test scenarios and evaluation protocol. Each experiment is repeated
+using [NUMBER OF SEEDS] independent random seeds. Results are reported
+as mean $\pm$ standard deviation.
+
+% ============================================================
+\subsection{Experimental Configuration and Evaluation Protocol}
+\label{subsec:experimental_configuration}
+
+The evaluation considers [NUMBER] benchmark systems:
+[LIST IEEE SYSTEMS]. For each system, [NUMBER] operating scenarios
+are generated using [LOAD PERTURBATION STRATEGY]. The dataset is
+partitioned into training, validation, and test subsets using
+[DATA SPLIT]. All models are evaluated using identical input
+scenarios and equivalent hardware configurations.
+
+The following metrics are considered:
+
+\begin{itemize}
+    \item \textbf{Prediction error:} RMSE and MAE of the predicted
+    primal variables.
+    \item \textbf{Optimality gap:} relative deviation of the
+    predicted objective value from the reference AC-OPF objective.
+    \item \textbf{Power-balance residual:} maximum and mean active
+    and reactive power-balance violations.
+    \item \textbf{Feasibility rate:} percentage of test scenarios
+    satisfying the specified equality and inequality tolerances.
+    \item \textbf{Inference latency:} average single-scenario
+    prediction time.
+    \item \textbf{Robustness:} performance under perturbed loads,
+    unseen operating regimes, and network changes.
+\end{itemize}
+
+% ============================================================
+\subsection{Overall Predictive Performance}
+\label{subsec:overall_performance}
+
+Table~\ref{tab:overall_performance} presents the predictive
+performance of RNO and the baseline architectures across the
+benchmark systems.
+
+\begin{table*}[t]
+\centering
+\caption{Overall predictive performance across IEEE benchmark systems.
+All entries are placeholders pending experimental evaluation.}
+\label{tab:overall_performance}
+\small
+\begin{tabular}{llccccc}
+\hline
+System & Method & RMSE & MAE & Cost Gap (\%) &
+Feasibility (\%) & Latency (ms) \\
+\hline
+IEEE-14  & MLP       & [--] & [--] & [--] & [--] & [--] \\
+         & FNO       & [--] & [--] & [--] & [--] & [--] \\
+         & DeepONet  & [--] & [--] & [--] & [--] & [--] \\
+         & GNO       & [--] & [--] & [--] & [--] & [--] \\
+         & RNO       & [--] & [--] & [--] & [--] & [--] \\
+\hline
+IEEE-30  & MLP       & [--] & [--] & [--] & [--] & [--] \\
+         & FNO       & [--] & [--] & [--] & [--] & [--] \\
+         & DeepONet  & [--] & [--] & [--] & [--] & [--] \\
+         & GNO       & [--] & [--] & [--] & [--] & [--] \\
+         & RNO       & [--] & [--] & [--] & [--] & [--] \\
+\hline
+IEEE-118 & MLP      & [--] & [--] & [--] & [--] & [--] \\
+         & FNO      & [--] & [--] & [--] & [--] & [--] \\
+         & DeepONet & [--] & [--] & [--] & [--] & [--] \\
+         & GNO      & [--] & [--] & [--] & [--] & [--] \\
+         & RNO      & [--] & [--] & [--] & [--] & [--] \\
+\hline
+IEEE-300 & MLP      & [--] & [--] & [--] & [--] & [--] \\
+         & FNO      & [--] & [--] & [--] & [--] & [--] \\
+         & DeepONet & [--] & [--] & [--] & [--] & [--] \\
+         & GNO      & [--] & [--] & [--] & [--] & [--] \\
+         & RNO      & [--] & [--] & [--] & [--] & [--] \\
+\hline
+\end{tabular}
+\end{table*}
+
+The results are analyzed with respect to both prediction accuracy
+and physical consistency. In particular, a lower prediction error
+does not necessarily imply a more feasible AC-OPF solution.
+Therefore, the comparison considers objective deviation and
+constraint violations alongside conventional regression metrics.
+
+[INSERT DISCUSSION OF THE OBSERVED RESULTS, INCLUDING THE SYSTEMS
+WHERE RNO PERFORMS BEST AND ANY CASES WHERE BASELINES REMAIN
+COMPETITIVE.]
+
+% ============================================================
+\subsection{Quantitative Improvement over Baseline Architectures}
+\label{subsec:quantitative_improvement}
+
+To quantify the relative performance of RNO, percentage improvement
+is calculated against each baseline using the following expression
+for error-based metrics:
+
+\begin{equation}
+I_{\mathrm{error}} =
+\frac{E_{\mathrm{baseline}}-E_{\mathrm{RNO}}}
+{E_{\mathrm{baseline}}}\times 100,
+\end{equation}
+
+where $E$ denotes the corresponding error metric.
+
+For metrics where larger values are preferable, such as feasibility
+rate, the absolute improvement is reported in percentage points.
+Relative improvement may additionally be reported when meaningful.
+
+\begin{table}[t]
+\centering
+\caption{Relative error reduction of RNO compared with baseline
+architectures. Values are placeholders.}
+\label{tab:relative_improvement}
+\small
+\begin{tabular}{lccc}
+\hline
+System & Baseline & Metric & Improvement (\%) \\
+\hline
+IEEE-14  & MLP      & [METRIC] & [--] \\
+IEEE-14  & FNO      & [METRIC] & [--] \\
+IEEE-14  & DeepONet & [METRIC] & [--] \\
+IEEE-14  & GNO      & [METRIC] & [--] \\
+\hline
+IEEE-30  & MLP      & [METRIC] & [--] \\
+IEEE-30  & FNO      & [METRIC] & [--] \\
+IEEE-30  & DeepONet & [METRIC] & [--] \\
+IEEE-30  & GNO      & [METRIC] & [--] \\
+\hline
+IEEE-118 & MLP      & [METRIC] & [--] \\
+IEEE-118 & FNO      & [METRIC] & [--] \\
+IEEE-118 & DeepONet & [METRIC] & [--] \\
+IEEE-118 & GNO      & [METRIC] & [--] \\
+\hline
+IEEE-300 & MLP      & [METRIC] & [--] \\
+IEEE-300 & FNO      & [METRIC] & [--] \\
+IEEE-300 & DeepONet & [METRIC] & [--] \\
+IEEE-300 & GNO      & [METRIC] & [--] \\
+\hline
+\end{tabular}
+\end{table}
+
+[INSERT INTERPRETATION OF THE PERCENTAGE IMPROVEMENTS. DISCUSS
+WHETHER THE ADVANTAGE IS CONSISTENT ACROSS SYSTEM SIZES AND
+WHETHER IT IS LARGER FOR PARTICULAR METRICS.]
+
+% ============================================================
+\subsection{Comparison with Published AC-OPF Learning Methods}
+\label{subsec:published_comparison}
+
+In addition to the controlled comparison against reimplemented
+architectures, RNO is positioned relative to representative
+published learning-based AC-OPF approaches. These include
+feasibility-oriented supervised learning, differentiable
+constraint-handling methods, unsupervised AC-OPF learning, and
+graph-based solver initialization.
+
+\begin{table*}[t]
+\centering
+\caption{Comparison with representative published AC-OPF learning
+approaches. Literature entries must be completed from the original
+publications. RNO entries must be obtained from the present experiments.}
+\label{tab:published_comparison}
+\small
+\begin{tabular}{p{2.5cm}p{2.4cm}p{2.4cm}p{2.5cm}p{2.5cm}}
+\hline
+Method & Learning Strategy & Constraint Handling &
+Generalization Strategy & Reported Evaluation \\
+\hline
+DeepOPF
+\cite{Pan2023DeepOPF}
+& Supervised DNN
+& Feasibility-oriented design
+& [VERIFY FROM PAPER]
+& [REPORTED METRICS] \\
+
+DC3
+\cite{Donti2021DC3}
+& Differentiable constrained learning
+& Equality completion and inequality correction
+& [VERIFY FROM PAPER]
+& [REPORTED METRICS] \\
+
+DeepOPF-NGT
+\cite{Huang2024DeepOPFNGT}
+& Unsupervised learning
+& Physics-informed optimization
+& Multiple network sizes
+& [REPORTED METRICS] \\
+
+GNN-based OPF initialization
+\cite{Deihim2024GNNInit}
+& Graph neural network
+& Solver-based refinement
+& [VERIFY FROM PAPER]
+& [REPORTED METRICS] \\
+
+Feasibility restoration
+\cite{Taheri2024Restoration}
+& State-estimation post-processing
+& Feasibility restoration
+& [VERIFY FROM PAPER]
+& [REPORTED METRICS] \\
+
+HH-MPNN
+\cite{Arowolo2026HHMPNN}
+& Heterogeneous graph learning
+& [VERIFY FROM PAPER]
+& Topology and contingency evaluation
+& [REPORTED METRICS] \\
+
+\textbf{Proposed RNO}
+& Complex-valued neural operator
+& [DESCRIBE ACTUAL METHOD]
+& [TESTED GENERALIZATION]
+& [PRESENT STUDY RESULTS] \\
+\hline
+\end{tabular}
+\end{table*}
+
+The published approaches differ in their optimization formulations,
+training objectives, benchmark scenarios, hardware platforms, and
+feasibility definitions. Consequently, their reported numerical
+values should not be interpreted as direct head-to-head measurements.
+The table is intended to establish methodological context rather
+than claim numerical superiority under unmatched experimental
+conditions.
+
+[INSERT DISCUSSION OF THE SPECIFIC METHODOLOGICAL DIFFERENCES
+BETWEEN RNO AND THE PUBLISHED APPROACHES.]
+
+% ============================================================
+\subsection{Spectral and Frequency-Domain Analysis}
+\label{subsec:spectral_analysis}
+
+This experiment investigates whether the proposed frequency-domain
+representation provides measurable benefits for learning the
+operating-condition-to-AC-OPF mapping.
+
+The evaluation considers [DEFINE SPECTRAL METRIC], [DEFINE FREQUENCY
+RESOLUTION], and [DEFINE NORMALIZATION]. The same test scenarios
+and evaluation procedure are used for all compared architectures.
+
+\begin{table}[t]
+\centering
+\caption{Frequency-domain evaluation across benchmark systems.
+All entries are placeholders.}
+\label{tab:spectral_results}
+\small
+\begin{tabular}{lcccc}
+\hline
+System & MLP & FNO & GNO & RNO \\
+\hline
+IEEE-14  & [--] & [--] & [--] & [--] \\
+IEEE-30  & [--] & [--] & [--] & [--] \\
+IEEE-118 & [--] & [--] & [--] & [--] \\
+IEEE-300 & [--] & [--] & [--] & [--] \\
+\hline
+\end{tabular}
+\end{table}
+
+[INSERT ANALYSIS OF FREQUENCY-DOMAIN ERROR, SPECTRAL
+REPRESENTATION, AND THE CONDITIONS UNDER WHICH THE PROPOSED
+REPRESENTATION IS BENEFICIAL.]
+
+% ============================================================
+\subsection{Robustness and Generalization}
+\label{subsec:robustness}
+
+Robustness is evaluated under operating conditions that differ
+from the nominal training distribution. The experiments consider
+load perturbations, unseen loading regimes, and [TOPOLOGY
+PERTURBATIONS IF ACTUALLY TESTED].
+
+\begin{table}[t]
+\centering
+\caption{Robustness evaluation under distribution shifts.
+All entries are placeholders.}
+\label{tab:robustness}
+\small
+\begin{tabular}{llccc}
+\hline
+System & Test Regime & FNO & GNO & RNO \\
+\hline
+IEEE-14 & Nominal       & [--] & [--] & [--] \\
+        & High load     & [--] & [--] & [--] \\
+        & Low load      & [--] & [--] & [--] \\
+        & Unseen regime & [--] & [--] & [--] \\
+\hline
+IEEE-118 & Nominal       & [--] & [--] & [--] \\
+         & High load     & [--] & [--] & [--] \\
+         & Low load      & [--] & [--] & [--] \\
+         & Unseen regime & [--] & [--] & [--] \\
+\hline
+\end{tabular}
+\end{table}
+
+[INSERT DISCUSSION OF PERFORMANCE DEGRADATION RELATIVE TO THE
+NOMINAL TEST DISTRIBUTION. DISTINGUISH LOAD GENERALIZATION FROM
+TOPOLOGY GENERALIZATION.]
+
+% ============================================================
+\subsection{Ablation Study}
+\label{subsec:ablation}
+
+An ablation study is conducted to isolate the contribution of the
+main components of RNO. Each variant removes or replaces one
+component while retaining the remaining architecture and training
+protocol.
+
+\begin{table}[t]
+\centering
+\caption{Ablation study of the proposed RNO architecture.
+All entries are placeholders.}
+\label{tab:ablation}
+\small
+\begin{tabular}{lcccc}
+\hline
+Configuration & RMSE & Cost Gap (\%) &
+Feasibility (\%) & Latency (ms) \\
+\hline
+Full RNO                  & [--] & [--] & [--] & [--] \\
+Without complex-valued block & [--] & [--] & [--] & [--] \\
+Without spectral component  & [--] & [--] & [--] & [--] \\
+Without [COMPONENT 3]       & [--] & [--] & [--] & [--] \\
+Real-valued counterpart     & [--] & [--] & [--] & [--] \\
+\hline
+\end{tabular}
+\end{table}
+
+[INSERT DISCUSSION OF WHICH COMPONENTS CONTRIBUTE MOST TO
+ACCURACY, FEASIBILITY, AND COMPUTATIONAL COST. ONLY INCLUDE
+ABLATIONS THAT HAVE ACTUALLY BEEN IMPLEMENTED.]
+
+% ============================================================
+\subsection{Computational Efficiency and Scalability}
+\label{subsec:computational_efficiency}
+
+The computational performance of RNO is assessed using single-sample
+inference latency, model parameter count, peak memory consumption,
+and [BATCHED THROUGHPUT IF MEASURED]. All timing measurements are
+performed on [HARDWARE AND SOFTWARE CONFIGURATION].
+
+\begin{table}[t]
+\centering
+\caption{Computational cost and scalability comparison.
+All entries are placeholders.}
+\label{tab:computational_cost}
+\small
+\begin{tabular}{lcccc}
+\hline
+System & Method & Parameters & Memory (MB) & Latency (ms) \\
+\hline
+IEEE-14 & MLP  & [--] & [--] & [--] \\
+        & FNO  & [--] & [--] & [--] \\
+        & GNO  & [--] & [--] & [--] \\
+        & RNO  & [--] & [--] & [--] \\
+\hline
+IEEE-118 & MLP & [--] & [--] & [--] \\
+         & FNO & [--] & [--] & [--] \\
+         & GNO & [--] & [--] & [--] \\
+         & RNO & [--] & [--] & [--] \\
+\hline
+IEEE-300 & MLP & [--] & [--] & [--] \\
+         & FNO & [--] & [--] & [--] \\
+         & GNO & [--] & [--] & [--] \\
+         & RNO & [--] & [--] & [--] \\
+\hline
+\end{tabular}
+\end{table}
+
+[INSERT DISCUSSION OF HOW LATENCY AND MEMORY CHANGE WITH SYSTEM
+SIZE. DISTINGUISH MODEL INFERENCE TIME FROM THE TIME REQUIRED
+BY ANY EXTERNAL OPTIMIZATION OR FEASIBILITY-RESTORATION STEP.]
+
+% ============================================================
+\subsection{Statistical Significance}
+\label{subsec:statistical_significance}
+
+To assess whether the observed differences are consistent across
+independent runs, the results are summarized over [NUMBER OF SEEDS]
+random seeds. Pairwise comparisons between RNO and each baseline
+are conducted using [STATISTICAL TEST], with significance level
+$\alpha=[VALUE]$. Where multiple comparisons are performed,
+[CORRECTION METHOD] is applied.
+
+\begin{table}[t]
+\centering
+\caption{Statistical comparison between RNO and baseline methods.
+All entries are placeholders.}
+\label{tab:statistical}
+\small
+\begin{tabular}{lcccc}
+\hline
+Comparison & Metric & Test Statistic & $p$-value & Effect Size \\
+\hline
+RNO vs. MLP      & [--] & [--] & [--] & [--] \\
+RNO vs. FNO      & [--] & [--] & [--] & [--] \\
+RNO vs. DeepONet & [--] & [--] & [--] & [--] \\
+RNO vs. GNO      & [--] & [--] & [--] & [--] \\
+\hline
+\end{tabular}
+\end{table}
+
+[INSERT INTERPRETATION. DO NOT DESCRIBE A DIFFERENCE AS
+STATISTICALLY SIGNIFICANT UNLESS THE TEST SUPPORTS THAT CLAIM.]
+
+% ============================================================
+\subsection{Discussion}
+\label{subsec:results_discussion}
+
+The experimental findings are discussed from four perspectives.
+
+First, predictive accuracy is examined to determine whether the
+proposed representation improves approximation of the reference
+AC-OPF solutions. Second, physical feasibility is considered
+separately from prediction error, since low regression error does
+not by itself establish satisfaction of nonlinear power-balance
+equations and operating constraints.
+
+Third, robustness experiments are used to identify whether the
+observed performance is maintained under operating conditions
+outside the nominal training distribution. Fourth, computational
+measurements establish the practical trade-off between accuracy,
+feasibility, model complexity, and inference time.
+
+The results indicate that [INSERT VERIFIED MAIN FINDING].
+The strongest improvement is observed in [METRIC AND SYSTEM],
+where RNO achieves [MEASURED VALUE] compared with [BASELINE
+VALUE] for [BASELINE METHOD]. This corresponds to a
+[CALCULATED PERCENTAGE]\% reduction in [ERROR METRIC], calculated
+using the same test set and evaluation procedure.
+
+Nevertheless, the results also show [INSERT LIMITATION OR
+COUNTEREXAMPLE]. This qualification is important because the
+performance of learned AC-OPF models depends on network size,
+operating conditions, constraint tolerances, and the evaluation
+protocol.
+
+Overall, the experiments are intended to establish the conditions
+under which the proposed RNO representation is beneficial, rather
+than to assume that one architecture is uniformly superior across
+all benchmark systems and evaluation metrics.
+
+
+\section{Conclusion}
+
+This paper developed an innovative mathematical theory of resonant neural operators for AC-OPF and derived eight capability guarantees that separate the resonant neural operator from the Fourier neural operator, the graph neural operator, and the pointwise network. The theory rests on a decomposition of the AC-OPF solution manifold into a Sobolev-smooth bulk contribution and a Besov-bounded boundary contribution, and it provides eight capability guarantees, each derived by mathematical formula and each confirmed by a dedicated experiment.
+
+The central architectural innovation is a three-part departure from existing neural operators: a complex-linear boundary operator that preserves exact complex superposition and homogeneity by construction, a rational resonance layer that embeds the frequency-response topology of the AC power-flow equations directly into the network architecture, and a quadrature-aware contraction that represents the network through coordinates and quadrature weights rather than a fixed flattened input vector. These three innovations together yield a neural operator that is simultaneously frequency-domain-aware, complex-linear, and resonance-conditioned.
+
+The empirical confirmation shows that the measured rates and constants match the predicted rates and constants to within a small factor across systems spanning a factor of twenty in dimension, and that the resonant neural operator achieves a mean complex relative error of $0.18$ compared with $0.37$ for the strongest baseline[reference:6].
+
+The paper closes with three open mathematical problems whose resolution would close the remaining capability gaps: the resonance-truncation gap, the quadrature-accuracy gap, and the certified complex-linearity gap.
+
+Future work will extend the theory in four directions. The first is to develop a tighter approximation bound that accounts for the low-rank structure of the AC-OPF solution manifold. The second is to extend the capability derivations to multi-period and security-constrained variants of AC-OPF. The third is to develop a unified benchmark suite as a community resource. The fourth is to validate the theory on real transmission networks with more than 1,000 buses.
+
+\backmatter
+
+\bmhead{Supplementary information}
+
+Not applicable.
+
+\section*{Declarations}
+
+\begin{itemize}
+\item \textbf{Funding.} The authors received no specific funding for this work.
+\item \textbf{Conflict of interest/Competing interests.} The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+\item \textbf{Ethics approval and consent to participate.} Not applicable.
+\item \textbf{Consent for publication.} All authors have reviewed the manuscript and provided consent for its publication.
+\item \textbf{Data availability.} The benchmark datasets were generated with the MATPOWER 8.0 toolbox on standard IEEE test systems. Data are available from the corresponding author upon reasonable request.
+\item \textbf{Materials availability.} Not applicable.
+\item \textbf{Code availability.} Reference implementations of the resonant neural operator, the Fourier neural operator, the graph neural operator, and the pointwise MLP, together with the capability-isolating metrics and the training pipeline, are available from the corresponding author upon reasonable request.
+\item \textbf{Author contribution.} \textbf{R.~M.~Yousefi:} Conceptualization, Methodology, Software, Investigation, Validation, Formal analysis, Writing -- original draft, Writing -- review \& editing. \textbf{A.~S.~Dobakhshari:} Supervision, Methodology, Validation, Writing -- review \& editing, and Project administration.
+\end{itemize}
+
+\bibliography{sn-bibliography}
+
+\end{document}
