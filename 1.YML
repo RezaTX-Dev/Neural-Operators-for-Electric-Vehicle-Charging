@@ -13,6 +13,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      PAGES_BASE_PATH: /${{ github.event.repository.name }}/
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -23,10 +25,20 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Check source
+        run: |
+          pnpm check
+          pnpm test
       - name: Build for repository Pages path
         run: |
-          pnpm exec vite build --base=/Resonant-Neural-Operators-for-AC-Optimal-Power-Flow/
+          pnpm exec vite build --base="$PAGES_BASE_PATH"
           node scripts/prerender.mjs
+      - name: Verify built website
+        run: |
+          test -s dist/public/index.html
+          test -s dist/public/ev-charging/index.html
+          grep -q 'Charge / Operators' dist/public/index.html
+          find dist/public/assets -type f \( -name '*.css' -o -name '*.js' \) | grep -q .
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
